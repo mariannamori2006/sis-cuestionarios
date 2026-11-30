@@ -600,7 +600,13 @@ export default function EstadisticasView() {
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '14px' }}>
                                 {cuestionarios.map(c => {
                                     const resp = c.totalRespuestas || 0;
-                                    const prom = c.promedioCalificacion != null ? Number(c.promedioCalificacion).toFixed(1) : 'Sin datos';
+                                    const tienePromedio = c.promedioCalificacion != null;
+                                    const promTexto = tienePromedio
+                                        ? `${Number(c.promedioCalificacion).toFixed(1)} / 20`
+                                        : (resp > 0 ? 'Pendiente' : 'Sin entregas');
+                                    const promColor = tienePromedio
+                                        ? '#059669'
+                                        : (resp > 0 ? '#2563eb' : '#94a3b8');
                                     return (
                                         <div key={c.id} style={{
                                             backgroundColor: '#f8fafc',
@@ -620,8 +626,8 @@ export default function EstadisticasView() {
                                                 </div>
                                             </div>
                                             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                                                <div style={{ fontSize: '13px', fontWeight: '800', color: '#059669' }}>
-                                                    {prom} / 20
+                                                <div style={{ fontSize: '13px', fontWeight: '800', color: promColor }}>
+                                                    {promTexto}
                                                 </div>
                                                 <div style={{ fontSize: '11px', color: '#94a3b8' }}>
                                                     {resp} entrega{resp === 1 ? '' : 's'}

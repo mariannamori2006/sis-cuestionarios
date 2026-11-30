@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { crearCuestionario, actualizarCuestionario } from '../../services/cuestionarioService';
+import { crearCuestionario, actualizarCuestionario, obtenerCuestionarios } from '../../services/cuestionarioService';
 import { descargarPlantillaExcel, procesarArchivoPreguntas } from '../../services/excelService';
-import { obtenerPreguntasBanco, crearPreguntaBanco } from '../../services/bancoPreguntaService';
+import { obtenerPreguntasBanco, crearPreguntaBanco, obtenerMateriasBanco } from '../../services/bancoPreguntaService';
 import AlertaModal from './AlertaModal';
 import PulsingLoader from '../common/PulsingLoader';
 import useResponsive from '../../hooks/useResponsive';
@@ -46,6 +46,31 @@ const ToggleSwitch = ({ checked, onChange, activeColor = '#2563eb' }) => (
     </div>
 );
 
+const MATERIAS_BASE = [
+    'Matemáticas',
+    'Historia',
+    'Biología',
+    'Informática',
+    'Física',
+    'Química',
+    'Comunicación'
+];
+
+const OPCION_OTRA_MATERIA = '__OTRA__';
+
+const combinarMaterias = (...listas) => {
+    const mapa = new Map();
+    listas.flat().forEach((item) => {
+        const limpio = String(item || '').replace(/[\[\]]/g, '').trim();
+        if (!limpio) return;
+        const clave = limpio.toLowerCase();
+        if (!mapa.has(clave)) {
+            mapa.set(clave, limpio);
+        }
+    });
+    return Array.from(mapa.values());
+};
+
 const formatDateTimeForInput = (dateVal) => {
     if (!dateVal) return '';
     try {
@@ -78,7 +103,10 @@ export default function CrearCuestionarioModal({
 
     // Campos del cuestionario
     const [titulo, setTitulo] = useState('');
+    const [materiasDisponibles, setMateriasDisponibles] = useState(MATERIAS_BASE);
     const [materia, setMateria] = useState('Matemáticas');
+    const [usandoOtraMateria, setUsandoOtraMateria] = useState(false);
+    const [nuevaMateria, setNuevaMateria] = useState('');
     const [descripcion, setDescripcion] = useState('');
     const [tiempoLimiteMinutos, setTiempoLimiteMinutos] = useState(0);
     const [ordenAleatorio, setOrdenAleatorio] = useState(false);
@@ -187,8 +215,14 @@ export default function CrearCuestionarioModal({
             // Extraer materia si viene formateada como "[Materia] Descripción"
             const descOriginal = cuestionarioAEditar.descripcion || '';
             const matchMateria = descOriginal.match(/^\[(.*?)\]\s*(.*)$/);
+            setUsandoOtraMateria(false);
+            setNuevaMateria('');
             if (matchMateria) {
-                setMateria(matchMateria[1]);
+                const materiaExtraida = matchMateria[1].replace(/[\[\]]/g, '').trim() || 'Matemáticas';
+                const listaActualizada = combinarMaterias(MATERIAS_BASE, [materiaExtraida]);
+                const coincidencia = listaActualizada.find(m => m.toLowerCase() === materiaExtraida.toLowerCase());
+                setMateriasDisponibles(prev => combinarMaterias(prev, listaActualizada));
+                setMateria(coincidencia || materiaExtraida);
                 setDescripcion(matchMateria[2]);
             } else {
                 setMateria('Matemáticas');
@@ -268,6 +302,8 @@ export default function CrearCuestionarioModal({
             const defaultPrefs = JSON.parse(localStorage.getItem('configuracion_examenes_default') || localStorage.getItem('preferencias_profesor') || '{}');
             setTitulo('');
             setMateria('Matemáticas');
+            setUsandoOtraMateria(false);
+            setNuevaMateria('');
             setDescripcion('');
             setTiempoLimiteMinutos(defaultPrefs.tiempoLimiteMinutos || 0);
             setOrdenAleatorio(defaultPrefs.ordenAleatorio ?? false);

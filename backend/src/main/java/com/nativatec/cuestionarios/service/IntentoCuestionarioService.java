@@ -489,12 +489,33 @@ public class IntentoCuestionarioService {
         DistribucionCalificacionesDTO distribucion = new DistribucionCalificacionesDTO(c18_20, c15_17, c11_14, c0_10);
 
         List<Cuestionario> listaCuestionarios = cuestionarioRepository.findAll();
+        List<CuestionarioEstadisticaItemDTO> cuestionariosResumen = construirResumenCuestionarios(listaCuestionarios);
+
+        List<RendimientoMateriaDTO> rendimientoMaterias = calcularRendimientoMaterias(listaCuestionarios);
+        List<RendimientoPreguntaDTO> rendimientoPreguntas = calcularRendimientoPreguntas(listaCuestionarios);
+
+        return new EstadisticasDetalladasDTO(
+                totalRespuestas,
+                tasaAprobacion,
+                promedioGeneral,
+                alumnosUnicos,
+                distribucion,
+                cuestionariosResumen,
+                rendimientoMaterias,
+                rendimientoPreguntas
+        );
+    }
+
+    private List<CuestionarioEstadisticaItemDTO> construirResumenCuestionarios(List<Cuestionario> cuestionarios) {
         List<CuestionarioEstadisticaItemDTO> cuestionariosResumen = new java.util.ArrayList<>();
         java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
-        for (Cuestionario c : listaCuestionarios) {
+        for (Cuestionario c : cuestionarios) {
             Long respCount = intentoRepository.contarRespuestasPorCuestionario(c.getId());
             if (respCount == null) respCount = 0L;
+
+            Double avg = intentoRepository.obtenerPromedioPorCuestionario(c.getId());
+            Double promedio = (avg != null) ? Math.round(avg * 10.0) / 10.0 : null;
 
             int pregCount = (c.getPreguntas() != null) ? c.getPreguntas().size() : 0;
 
@@ -514,23 +535,11 @@ public class IntentoCuestionarioService {
                     materia,
                     respCount,
                     pregCount,
-                    fechaStr
+                    fechaStr,
+                    promedio
             ));
         }
-
-        List<RendimientoMateriaDTO> rendimientoMaterias = calcularRendimientoMaterias(listaCuestionarios);
-        List<RendimientoPreguntaDTO> rendimientoPreguntas = calcularRendimientoPreguntas(listaCuestionarios);
-
-        return new EstadisticasDetalladasDTO(
-                totalRespuestas,
-                tasaAprobacion,
-                promedioGeneral,
-                alumnosUnicos,
-                distribucion,
-                cuestionariosResumen,
-                rendimientoMaterias,
-                rendimientoPreguntas
-        );
+        return cuestionariosResumen;
     }
 
     // Obtener estadísticas detalladas filtradas por profesor
@@ -577,33 +586,7 @@ public class IntentoCuestionarioService {
                 new com.nativatec.cuestionarios.dto.DistribucionCalificacionesDTO(c18_20, c15_17, c11_14, c0_10);
 
         List<Cuestionario> cuestionarios = cuestionarioRepository.findByCreadoPorId(profesorId);
-        List<com.nativatec.cuestionarios.dto.CuestionarioEstadisticaItemDTO> cuestionariosResumen = new java.util.ArrayList<>();
-        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd");
-
-        for (Cuestionario c : cuestionarios) {
-            Long respCount = intentoRepository.contarRespuestasPorCuestionario(c.getId());
-            if (respCount == null) respCount = 0L;
-            int pregCount = c.getPreguntas() != null ? c.getPreguntas().size() : 0;
-
-            String materia = "General";
-            if (c.getDescripcion() != null) {
-                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("^\\[(.*?)\\]").matcher(c.getDescripcion());
-                if (matcher.find()) {
-                    materia = matcher.group(1);
-                }
-            }
-
-            String fechaStr = c.getCreatedAt() != null ? c.getCreatedAt().format(formatter) : "2026-09-01";
-
-            cuestionariosResumen.add(new com.nativatec.cuestionarios.dto.CuestionarioEstadisticaItemDTO(
-                    c.getId(),
-                    c.getTitulo(),
-                    materia,
-                    respCount,
-                    pregCount,
-                    fechaStr
-            ));
-        }
+        List<CuestionarioEstadisticaItemDTO> cuestionariosResumen = construirResumenCuestionarios(cuestionarios);
 
         List<RendimientoMateriaDTO> rendimientoMaterias = calcularRendimientoMaterias(cuestionarios);
         List<RendimientoPreguntaDTO> rendimientoPreguntas = calcularRendimientoPreguntas(cuestionarios);

@@ -35,6 +35,20 @@ export const reenviarCodigo = async (email) => {
     return response.data;
 };
 
+export const solicitarRecuperacionPassword = async (email) => {
+    const response = await api.post('/auth/recuperar-password', { email });
+    return response.data;
+};
+
+export const restablecerPassword = async (email, codigo, nuevaPassword) => {
+    const response = await api.post('/auth/restablecer-password', {
+        email,
+        codigo,
+        nuevaPassword
+    });
+    return response.data;
+};
+
 export const googleLogin = async (idToken, rol = 'PROFESOR') => {
     const response = await api.post('/auth/google', {
         idToken,

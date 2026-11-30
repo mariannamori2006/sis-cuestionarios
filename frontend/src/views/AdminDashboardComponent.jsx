@@ -5,7 +5,6 @@ import { obtenerUsuarios, crearUsuario, actualizarUsuario, eliminarUsuario } fro
 import { obtenerCuestionarios, obtenerEstadisticas, obtenerActividadReciente, eliminarCuestionario } from '../services/cuestionarioService';
 import AuditoriaResultadosModal from '../components/modals/AuditoriaResultadosModal';
 import ConfirmarLogoutModal from '../components/modals/ConfirmarLogoutModal';
-import NotificationCenter from '../components/common/NotificationCenter';
 import EstadisticasView from './EstadisticasView';
 import logoNativa from '../images/logoNativa.jpeg';
 import useResponsive from '../hooks/useResponsive';
@@ -19,7 +18,6 @@ import {
     Search, 
     Trash2, 
     Edit2,
-    Shield,
     ShieldAlert, 
     GraduationCap, 
     Award, 
@@ -28,8 +26,6 @@ import {
     CheckCircle2, 
     XCircle,
     Activity,
-    Database,
-    Server,
     Eye,
     TrendingUp,
     BarChart2,
@@ -363,9 +359,7 @@ export default function AdminDashboardComponent() {
                     <div style={{ background: '#ffffff', padding: '4px 10px', borderRadius: '6px', display: 'flex', alignItems: 'center' }}>
                         <img src={logoNativa} alt="NativaTec" style={{ height: '22px', objectFit: 'contain' }} />
                     </div>
-                    <div>
-                        <NotificationCenter onNavegar={cambiarVista} />
-                    </div>
+                    <div style={{ width: '32px' }} />
                 </div>
             )}
 
@@ -529,28 +523,6 @@ export default function AdminDashboardComponent() {
                         >
                             <BarChart3 size={18} /> <span>Estadísticas y Rendimiento</span>
                         </button>
-                        <button
-                            onClick={() => cambiarVista('configuracion')}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                width: '100%',
-                                padding: '12px 14px',
-                                background: vistaActiva === 'configuracion' ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.18) 0%, rgba(37, 99, 235, 0.05) 100%)' : 'transparent',
-                                color: vistaActiva === 'configuracion' ? '#60a5fa' : '#94a3b8',
-                                border: 'none',
-                                borderLeft: vistaActiva === 'configuracion' ? '3px solid #3b82f6' : '3px solid transparent',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontSize: '14px',
-                                fontWeight: vistaActiva === 'configuracion' ? '600' : '500',
-                                textAlign: 'left',
-                                transition: 'all 0.2s ease'
-                            }}
-                        >
-                            <Server size={18} /> <span>Estado del Servidor y BD</span>
-                        </button>
                     </nav>
                 </div>
 
@@ -573,13 +545,6 @@ export default function AdminDashboardComponent() {
 
             {/* CONTENIDO PRINCIPAL */}
             <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '18px 14px' : '30px 40px', boxSizing: 'border-box' }}>
-
-                {/* BARRA SUPERIOR GLOBAL PARA ESCRITORIO */}
-                {!isMobile && (
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '16px' }}>
-                        <NotificationCenter onNavegar={cambiarVista} />
-                    </div>
-                )}
 
                 {/* VISTA: PANEL PRINCIPAL */}
                 {vistaActiva === 'panel' && (
@@ -1215,75 +1180,6 @@ export default function AdminDashboardComponent() {
                                 ))}
                             </div>
                         )}
-                    </div>
-                )}
-
-                {/* VISTA: CONFIGURACIÓN Y ESTADO DEL SISTEMA */}
-                {vistaActiva === 'configuracion' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                        <div>
-                            <h1 style={{ margin: '0 0 4px 0', fontSize: isMobile ? '22px' : '26px', fontWeight: '800', color: '#0f172a', letterSpacing: '-0.02em' }}>Estado del Servidor y Base de Datos</h1>
-                            <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>Diagnóstico de infraestructura, conexión a PostgreSQL y seguridad JWT</span>
-                        </div>
-
-                        {/* DIAGNÓSTICO EN TIEMPO REAL */}
-                        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '20px' }}>
-                            <div className="interactive-card" style={{ background: '#ffffff', padding: '24px', borderRadius: '18px', border: '1px solid #e2e8f0', borderTop: '4px solid #2563eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Database size={20} color="#2563eb" />
-                                    </div>
-                                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0f172a' }}>Base de Datos PostgreSQL</h3>
-                                </div>
-                                <div style={{ fontSize: '13px', color: '#334155', lineHeight: '1.7' }}>
-                                    <div><strong>Estado:</strong> <span style={{ color: '#059669', fontWeight: '700' }}>● En línea (Conectado)</span></div>
-                                    <div><strong>Host:</strong> localhost:5432</div>
-                                    <div><strong>Base:</strong> <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '6px' }}>sis_cuestionarios</code></div>
-                                    <div><strong>Pool:</strong> HikariCP Concurrente</div>
-                                </div>
-                            </div>
-
-                            <div className="interactive-card" style={{ background: '#ffffff', padding: '24px', borderRadius: '18px', border: '1px solid #e2e8f0', borderTop: '4px solid #10b981', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Server size={20} color="#059669" />
-                                    </div>
-                                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0f172a' }}>Backend Spring Boot</h3>
-                                </div>
-                                <div style={{ fontSize: '13px', color: '#334155', lineHeight: '1.7' }}>
-                                    <div><strong>Versión:</strong> Java JDK 17 (Spring Boot 3.x)</div>
-                                    <div><strong>Puerto:</strong> 8080 (REST API)</div>
-                                    <div><strong>CORS:</strong> http://localhost:5173</div>
-                                    <div><strong>Persistencia:</strong> Spring Data JPA / Hibernate</div>
-                                </div>
-                            </div>
-
-                            <div className="interactive-card" style={{ background: '#ffffff', padding: '24px', borderRadius: '18px', border: '1px solid #e2e8f0', borderTop: '4px solid #f59e0b', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#fffbeb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Shield size={20} color="#d97706" />
-                                    </div>
-                                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0f172a' }}>Seguridad y Cifrado</h3>
-                                </div>
-                                <div style={{ fontSize: '13px', color: '#334155', lineHeight: '1.7' }}>
-                                    <div><strong>Autenticación:</strong> Stateless JWT Tokens</div>
-                                    <div><strong>Algoritmo:</strong> HMAC-SHA384</div>
-                                    <div><strong>Encriptación Passwords:</strong> BCrypt ($2a$)</div>
-                                    <div><strong>Roles:</strong> ADMIN, PROFESOR, ALUMNO</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* RESUMEN DE PRUEBAS DE CARGA */}
-                        <div style={{ background: '#ffffff', padding: '26px', borderRadius: '18px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                            <h3 style={{ margin: '0 0 6px 0', fontSize: '17px', fontWeight: '800', color: '#0f172a' }}>Simulación de Pruebas de Carga y Concurrencia</h3>
-                            <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 16px 0' }}>
-                                Puedes ejecutar pruebas de estrés y concurrencia simulando envíos simultáneos de cuestionarios mediante el script de carga:
-                            </p>
-                            <pre style={{ background: '#090d16', color: '#38bdf8', padding: '16px', borderRadius: '12px', fontSize: '13px', overflowX: 'auto', border: '1px solid #1e293b' }}>
-node backend/scripts/load_test_concurrency.js 50 148177
-                            </pre>
-                        </div>
                     </div>
                 )}
 

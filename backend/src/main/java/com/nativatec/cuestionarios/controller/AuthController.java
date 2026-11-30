@@ -7,6 +7,7 @@ import com.google.api.client.json.gson.GsonFactory;
 import com.nativatec.cuestionarios.dto.GoogleAuthRequest;
 import com.nativatec.cuestionarios.dto.LoginRequest;
 import com.nativatec.cuestionarios.dto.RegisterRequest;
+import com.nativatec.cuestionarios.dto.RestablecerPasswordRequest;
 import com.nativatec.cuestionarios.dto.VerificarCodigoRequest;
 import com.nativatec.cuestionarios.entity.Usuario;
 import com.nativatec.cuestionarios.repository.UsuarioRepository;
@@ -22,6 +23,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -236,6 +241,90 @@ public class AuthController {
         emailService.enviarCodigoVerificacion(usuario.getEmail(), usuario.getNombre(), nuevoCodigo);
 
         return ResponseEntity.ok(Map.of("message", "Nuevo código de verificación enviado a tu correo electrónico"));
+    }
+
+    @PostMapping("/recuperar-password")
+    public ResponseEntity<?> solicitarRecuperacionPassword(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+        if (email == null || email.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "El correo electrónico es requerido."));
+        }
+
+        String emailLimpio = email.trim().toLowerCase();
+        Usuario usuario = usuarioRepository.findByEmail(emailLimpio).orElse(null);
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No existe una cuenta registrada con ese correo electrónico."));
+        }
+
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "La cuenta está pendiente de verificación o desactivada. Verifica tu registro o contacta al administrador."));
+        }
+
+        String codigoRecuperacion = String.format("%06d", new SecureRandom().nextInt(1000000));
+        usuario.setCodigoVerificacion(codigoRecuperacion);
+        usuario.setCodigoExpiracion(LocalDateTime.now().plusMinutes(10));
+        usuario.setUpdatedAt(LocalDateTime.now());
+        usuarioRepository.save(usuario);
+
+        emailService.enviarCodigoRecuperacion(usuario.getEmail(), usuario.getNombre(), codigoRecuperacion);
+
+        return ResponseEntity.ok(Map.of(
+                "email", usuario.getEmail(),
+                "message", "Hemos enviado un código de recuperación de 6 dígitos a tu correo electrónico."));
+    }
+
+    @PostMapping("/restablecer-password")
+    public ResponseEntity<?> restablecerPassword(@RequestBody RestablecerPasswordRequest request) {
+        if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "El correo electrónico es requerido."));
+        }
+        if (request.getCodigo() == null || request.getCodigo().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "El código de recuperación es requerido."));
+        }
+        if (request.getNuevaPassword() == null || request.getNuevaPassword().length() < 6) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "La nueva contraseña debe tener al menos 6 caracteres."));
+        }
+
+        String emailLimpio = request.getEmail().trim().toLowerCase();
+        String codigoIngresado = request.getCodigo().trim();
+
+        Usuario usuario = usuarioRepository.findByEmail(emailLimpio).orElse(null);
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No existe una cuenta registrada con ese correo electrónico."));
+        }
+
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "La cuenta no se encuentra activa."));
+        }
+
+        if (usuario.getCodigoExpiracion() == null || usuario.getCodigoExpiracion().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "El código de recuperación ha expirado. Solicita uno nuevo."));
+        }
+
+        String codigoGuardado = usuario.getCodigoVerificacion() != null ? usuario.getCodigoVerificacion().trim() : "";
+        boolean codigoValido = !codigoGuardado.isEmpty() && MessageDigest.isEqual(
+                codigoGuardado.getBytes(StandardCharsets.UTF_8),
+                codigoIngresado.getBytes(StandardCharsets.UTF_8));
+
+        if (!codigoValido) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Código de recuperación incorrecto. Revisa tu bandeja de correo."));
+        }
+
+        usuario.setPasswordHash(passwordEncoder.encode(request.getNuevaPassword()));
+        usuario.setCodigoVerificacion(null);
+        usuario.setCodigoExpiracion(null);
+        usuario.setUpdatedAt(LocalDateTime.now());
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok(Map.of(
+                "message", "¡Contraseña restablecida con éxito! Ya puedes iniciar sesión con tu nueva contraseña."));
     }
 
     @PostMapping("/google")

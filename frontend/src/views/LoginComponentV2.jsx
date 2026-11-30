@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login, register, googleLogin, verificarCodigo, reenviarCodigo } from '../services/authService';
+import { login, register, googleLogin, verificarCodigo, reenviarCodigo, solicitarRecuperacionPassword, restablecerPassword } from '../services/authService';
 import GoogleAuthButton from '../components/common/GoogleAuthButton';
 import PulsingLoader from '../components/common/PulsingLoader';
 import logoNativa from '../images/logoNativa.jpeg';
@@ -41,11 +41,16 @@ export default function LoginComponentV2() {
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [mostrarConfirmPassword, setMostrarConfirmPassword] = useState(false);
 
-    // OTP
+    // OTP y recuperación de contraseña
     const [esperandoCodigo, setEsperandoCodigo] = useState(false);
     const [codigoOTP, setCodigoOTP] = useState('');
     const [verificando, setVerificando] = useState(false);
     const [reenviando, setReenviando] = useState(false);
+    const [modoRecuperacion, setModoRecuperacion] = useState(null); // null | 'solicitar' | 'restablecer'
+    const [nuevaPassword, setNuevaPassword] = useState('');
+    const [confirmarNuevaPassword, setConfirmarNuevaPassword] = useState('');
+    const [mostrarNuevaPassword, setMostrarNuevaPassword] = useState(false);
+    const [mostrarConfirmarNuevaPassword, setMostrarConfirmarNuevaPassword] = useState(false);
 
     // Estados de feedback
     const [error, setError] = useState('');
@@ -171,6 +176,98 @@ export default function LoginComponentV2() {
             setError('No se pudo reenviar el código.');
         } finally {
             setReenviando(false);
+        }
+    };
+
+    const handleAbrirRecuperacion = () => {
+        setError('');
+        setSuccessMessage('');
+        setCodigoOTP('');
+        setNuevaPassword('');
+        setConfirmarNuevaPassword('');
+        setModoRecuperacion('solicitar');
+    };
+
+    const handleVolverALogin = () => {
+        setModoRecuperacion(null);
+        setEsperandoCodigo(false);
+        setCodigoOTP('');
+        setNuevaPassword('');
+        setConfirmarNuevaPassword('');
+        setError('');
+        setSuccessMessage('');
+    };
+
+    const handleSolicitarRecuperacion = async (e) => {
+        e.preventDefault();
+        if (!email.trim()) {
+            setError('Ingresa tu correo electrónico registrado.');
+            return;
+        }
+        setError('');
+        setSuccessMessage('');
+        setLoading(true);
+        try {
+            const res = await solicitarRecuperacionPassword(email.trim().toLowerCase());
+            setCodigoOTP('');
+            setModoRecuperacion('restablecer');
+            setSuccessMessage(res.message || 'Te enviamos un código de recuperación a tu correo.');
+        } catch (err) {
+            const msg = err.response?.data?.message || 'No se pudo enviar el código de recuperación.';
+            setError(msg);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleReenviarRecuperacion = async () => {
+        setError('');
+        setSuccessMessage('');
+        setReenviando(true);
+        try {
+            const res = await solicitarRecuperacionPassword(email.trim().toLowerCase());
+            setSuccessMessage(res.message || 'Nuevo código de recuperación enviado.');
+        } catch (err) {
+            const msg = err.response?.data?.message || 'No se pudo reenviar el código de recuperación.';
+            setError(msg);
+        } finally {
+            setReenviando(false);
+        }
+    };
+
+    const handleRestablecerPassword = async (e) => {
+        e.preventDefault();
+        setError('');
+        setSuccessMessage('');
+
+        if (!codigoOTP || codigoOTP.trim().length !== 6) {
+            setError('Ingresa el código numérico de 6 dígitos enviado a tu correo.');
+            return;
+        }
+        if (nuevaPassword.length < 6) {
+            setError('La nueva contraseña debe tener al menos 6 caracteres.');
+            return;
+        }
+        if (nuevaPassword !== confirmarNuevaPassword) {
+            setError('Las contraseñas no coinciden.');
+            return;
+        }
+
+        setVerificando(true);
+        try {
+            const res = await restablecerPassword(email.trim().toLowerCase(), codigoOTP.trim(), nuevaPassword);
+            setModoRecuperacion(null);
+            setCodigoOTP('');
+            setNuevaPassword('');
+            setConfirmarNuevaPassword('');
+            setPassword('');
+            setIsRegister(false);
+            setSuccessMessage(res.message || 'Contraseña restablecida con éxito. Ya puedes iniciar sesión.');
+        } catch (err) {
+            const msg = err.response?.data?.message || 'No se pudo restablecer la contraseña.';
+            setError(msg);
+        } finally {
+            setVerificando(false);
         }
     };
 
@@ -588,7 +685,13 @@ export default function LoginComponentV2() {
                                 letterSpacing: '-0.02em',
                                 color: '#ffffff'
                             }}>
-                                {esperandoCodigo ? 'Verifica tu cuenta' : (isRegister ? 'Crear cuenta' : 'Bienvenido(a)')}
+                                {modoRecuperacion === 'solicitar'
+                                    ? 'Recuperar contraseña'
+                                    : modoRecuperacion === 'restablecer'
+                                        ? 'Nueva contraseña'
+                                        : esperandoCodigo
+                                            ? 'Verifica tu cuenta'
+                                            : (isRegister ? 'Crear cuenta' : 'Bienvenido(a)')}
                             </h2>
                             <p style={{
                                 margin: 0,
@@ -597,11 +700,15 @@ export default function LoginComponentV2() {
                                 fontWeight: '400',
                                 lineHeight: 1.45
                             }}>
-                                {esperandoCodigo
-                                    ? `Ingresa el código OTP enviado a ${email}`
-                                    : (isRegister
-                                        ? 'Regístrate para gestionar cuestionarios y exámenes en tiempo real.'
-                                        : 'Inicia sesión para gestionar tus cuestionarios.')}
+                                {modoRecuperacion === 'solicitar'
+                                    ? 'Ingresa tu correo registrado y te enviaremos un código de verificación.'
+                                    : modoRecuperacion === 'restablecer'
+                                        ? `Ingresa el código enviado a ${email} y define tu nueva contraseña.`
+                                        : esperandoCodigo
+                                            ? `Ingresa el código OTP enviado a ${email}`
+                                            : (isRegister
+                                                ? 'Regístrate para gestionar cuestionarios y exámenes en tiempo real.'
+                                                : 'Inicia sesión para gestionar tus cuestionarios.')}
                             </p>
                         </div>
 
@@ -642,8 +749,205 @@ export default function LoginComponentV2() {
                             </div>
                         )}
 
-                        {/* MODO OTP: VERIFICACIÓN DE CÓDIGO */}
-                        {esperandoCodigo ? (
+                        {/* MODO RECUPERACIÓN PASO 1: SOLICITAR CÓDIGO */}
+                        {modoRecuperacion === 'solicitar' ? (
+                            <form onSubmit={handleSolicitarRecuperacion} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '6px' }}>
+                                        Correo Electrónico
+                                    </label>
+                                    <div style={{ position: 'relative' }}>
+                                        <Mail size={16} color="#64748b" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} />
+                                        <input
+                                            type="email"
+                                            placeholder="docente@nativatec.edu"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            required
+                                            className="nexus-input-field"
+                                        />
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    disabled={loading}
+                                    className="nexus-btn-primary"
+                                >
+                                    {loading ? (
+                                        <PulsingLoader size="sm" color="white" text="Enviando código..." />
+                                    ) : (
+                                        <>
+                                            <span>Enviar código de recuperación</span>
+                                            <ArrowRight size={16} />
+                                        </>
+                                    )}
+                                </button>
+
+                                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '4px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={handleVolverALogin}
+                                        style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            color: '#818cf8',
+                                            fontSize: '12.5px',
+                                            fontWeight: '600',
+                                            cursor: 'pointer',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            padding: 0
+                                        }}
+                                    >
+                                        <ArrowLeft size={14} />
+                                        <span>Volver al inicio de sesión</span>
+                                    </button>
+                                </div>
+                            </form>
+                        ) : modoRecuperacion === 'restablecer' ? (
+                            /* MODO RECUPERACIÓN PASO 2: VERIFICAR CÓDIGO Y DEFINIR NUEVA CONTRASEÑA */
+                            <form onSubmit={handleRestablecerPassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '6px' }}>
+                                        Código de 6 dígitos
+                                    </label>
+                                    <input
+                                        type="text"
+                                        maxLength="6"
+                                        placeholder="000000"
+                                        value={codigoOTP}
+                                        onChange={(e) => setCodigoOTP(e.target.value.replace(/\D/g, ''))}
+                                        required
+                                        style={{
+                                            width: '100%',
+                                            padding: '12px',
+                                            textAlign: 'center',
+                                            letterSpacing: '8px',
+                                            fontSize: '22px',
+                                            fontWeight: '800',
+                                            background: 'rgba(18, 22, 36, 0.8)',
+                                            border: '1px solid rgba(255, 255, 255, 0.15)',
+                                            borderRadius: '12px',
+                                            color: '#ffffff',
+                                            outline: 'none',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '6px' }}>
+                                        Nueva contraseña
+                                    </label>
+                                    <div style={{ position: 'relative' }}>
+                                        <Lock size={16} color="#64748b" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} />
+                                        <input
+                                            type={mostrarNuevaPassword ? 'text' : 'password'}
+                                            placeholder="Mínimo 6 caracteres"
+                                            value={nuevaPassword}
+                                            onChange={(e) => setNuevaPassword(e.target.value)}
+                                            required
+                                            className="nexus-input-field"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setMostrarNuevaPassword(!mostrarNuevaPassword)}
+                                            style={{
+                                                position: 'absolute',
+                                                right: '12px',
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                background: 'transparent',
+                                                border: 'none',
+                                                color: '#64748b',
+                                                cursor: 'pointer',
+                                                padding: '4px',
+                                                display: 'flex',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            {mostrarNuevaPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '6px' }}>
+                                        Confirmar nueva contraseña
+                                    </label>
+                                    <div style={{ position: 'relative' }}>
+                                        <Lock size={16} color="#64748b" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} />
+                                        <input
+                                            type={mostrarConfirmarNuevaPassword ? 'text' : 'password'}
+                                            placeholder="Repite tu nueva contraseña"
+                                            value={confirmarNuevaPassword}
+                                            onChange={(e) => setConfirmarNuevaPassword(e.target.value)}
+                                            required
+                                            className="nexus-input-field"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setMostrarConfirmarNuevaPassword(!mostrarConfirmarNuevaPassword)}
+                                            style={{
+                                                position: 'absolute',
+                                                right: '12px',
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                background: 'transparent',
+                                                border: 'none',
+                                                color: '#64748b',
+                                                cursor: 'pointer',
+                                                padding: '4px',
+                                                display: 'flex',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            {mostrarConfirmarNuevaPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    disabled={verificando}
+                                    className="nexus-btn-primary"
+                                    style={{ marginTop: '4px' }}
+                                >
+                                    {verificando ? (
+                                        <PulsingLoader size="sm" color="white" text="Restableciendo..." />
+                                    ) : (
+                                        <>
+                                            <span>Cambiar contraseña</span>
+                                            <ArrowRight size={16} />
+                                        </>
+                                    )}
+                                </button>
+
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={handleReenviarRecuperacion}
+                                        disabled={reenviando}
+                                        style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '12px', cursor: 'pointer', padding: 0 }}
+                                    >
+                                        {reenviando ? (
+                                            <PulsingLoader size="xs" color="cyan" text="Reenviando..." />
+                                        ) : (
+                                            'Reenviar código'
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleVolverALogin}
+                                        style={{ background: 'none', border: 'none', color: '#818cf8', fontSize: '12px', fontWeight: '600', cursor: 'pointer', padding: 0 }}
+                                    >
+                                        Volver al login
+                                    </button>
+                                </div>
+                            </form>
+                        ) : esperandoCodigo ? (
                             <form onSubmit={handleVerificarCodigo} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                 <div>
                                     <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '6px' }}>
@@ -924,7 +1228,7 @@ export default function LoginComponentV2() {
 
                                             <button
                                                 type="button"
-                                                onClick={() => setError('Contacta al soporte institucional de NativaTec para restablecer tu contraseña.')}
+                                                onClick={handleAbrirRecuperacion}
                                                 style={{
                                                     background: 'transparent',
                                                     border: 'none',
