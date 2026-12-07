@@ -46,8 +46,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/intentos/**", "/api/usuarios/**").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/cuestionarios/resolver/**", "/api/cuestionarios/codigo/**").permitAll()
+                        .requestMatchers("/api/intentos/responder", "/api/intentos/disponibilidad/**").permitAll()
                         .requestMatchers("/api/cuestionarios", "/api/cuestionarios/**").authenticated()
                         .anyRequest().authenticated());
 

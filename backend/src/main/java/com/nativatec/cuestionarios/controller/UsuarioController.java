@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,7 @@ public class UsuarioController {
 
     // Obtener todos los usuarios (/api/usuarios)
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<Usuario>> obtenerTodos() {
         List<Usuario> usuarios = usuarioService.obtenerTodos();
         return ResponseEntity.ok(usuarios);
@@ -35,6 +37,7 @@ public class UsuarioController {
 
     // Obtener un usuario por ID (/api/usuarios/{id})
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<Usuario> obtenerPorId(@PathVariable UUID id) {
         return usuarioService.obtenerPorId(id)
                 .map(ResponseEntity::ok)
@@ -43,6 +46,7 @@ public class UsuarioController {
 
     // Crear o registrar usuario (/api/usuarios)
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Usuario> guardarUsuario(@RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.guardarUsuario(usuario);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario);
@@ -50,6 +54,7 @@ public class UsuarioController {
 
     // Actualizar usuario por ID (/api/usuarios/{id})
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<Usuario> actualizarUsuario(@PathVariable UUID id, @RequestBody Usuario usuario) {
         try {
             Usuario usuarioActualizado = usuarioService.actualizarUsuario(id, usuario);
@@ -61,6 +66,7 @@ public class UsuarioController {
 
     // Eliminar un usuario por ID (/api/usuarios/{id})
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable UUID id) {
         if (usuarioService.obtenerPorId(id).isPresent()) {
             usuarioService.eliminarUsuario(id);

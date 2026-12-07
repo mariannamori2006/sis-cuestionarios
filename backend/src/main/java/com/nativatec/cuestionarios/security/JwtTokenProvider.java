@@ -3,6 +3,7 @@ package com.nativatec.cuestionarios.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
@@ -13,12 +14,15 @@ import java.util.Date;
 @Component
 public class JwtTokenProvider {
 
-    // Clave secreta fija de 256 bits (32+ caracteres)
-    private static final String SECRET_STRING = "MiClaveSecretaSuperSeguraParaFirmarLosTokensJWT1234567890";
-    private final SecretKey jwtSecret = Keys.hmacShaKeyFor(SECRET_STRING.getBytes(StandardCharsets.UTF_8));
+    private final SecretKey jwtSecret;
+    private final long jwtExpirationMs;
 
-    // Expiración: 24 horas
-    private final int jwtExpirationMs = 86400000;
+    public JwtTokenProvider(
+            @Value("${jwt.secret:MiClaveSecretaSuperSeguraParaFirmarLosTokensJWT1234567890}") String secret,
+            @Value("${jwt.expiration-ms:86400000}") long jwtExpirationMs) {
+        this.jwtSecret = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.jwtExpirationMs = jwtExpirationMs;
+    }
 
     public String generateToken(Authentication authentication) {
         CustomUserDetails userPrincipal = (CustomUserDetails) authentication.getPrincipal();

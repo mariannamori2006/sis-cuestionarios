@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +30,7 @@ public class IntentoCuestionarioController {
 
     // Obtener estadísticas calculadas desde la base de datos (GET: /api/intentos/estadisticas) - Filtrado por profesor
     @GetMapping("/estadisticas")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<EstadisticasDashboardDTO> obtenerEstadisticasGenerales(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails != null && userDetails.getUsuario() != null && userDetails.getUsuario().getRol() == Usuario.RolUsuario.PROFESOR) {
@@ -40,6 +42,7 @@ public class IntentoCuestionarioController {
 
     // Obtener estadísticas detalladas con distribución y resumen (GET: /api/intentos/estadisticas-detalladas) - Filtrado por profesor
     @GetMapping("/estadisticas-detalladas")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<com.nativatec.cuestionarios.dto.EstadisticasDetalladasDTO> obtenerEstadisticasDetalladas(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails != null && userDetails.getUsuario() != null && userDetails.getUsuario().getRol() == Usuario.RolUsuario.PROFESOR) {
@@ -51,6 +54,7 @@ public class IntentoCuestionarioController {
 
     // Obtener actividad reciente para el panel principal (GET: /api/intentos/recientes) - Filtrado por profesor
     @GetMapping("/recientes")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<List<com.nativatec.cuestionarios.dto.ActividadRecienteDTO>> obtenerActividadReciente(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails != null && userDetails.getUsuario() != null && userDetails.getUsuario().getRol() == Usuario.RolUsuario.PROFESOR) {
@@ -94,6 +98,7 @@ public class IntentoCuestionarioController {
 
     // Auditoría de resultados del cuestionario con datos completos (GET: /api/intentos/auditoria/{cuestionarioId})
     @GetMapping("/auditoria/{cuestionarioId}")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<com.nativatec.cuestionarios.dto.AuditoriaCuestionarioDTO> obtenerAuditoria(@PathVariable UUID cuestionarioId) {
         com.nativatec.cuestionarios.dto.AuditoriaCuestionarioDTO auditoria = intentoService.obtenerAuditoriaCuestionario(cuestionarioId);
         return ResponseEntity.ok(auditoria);
@@ -101,6 +106,7 @@ public class IntentoCuestionarioController {
 
     // Rendimiento y tasa de aciertos por pregunta de un cuestionario (GET: /api/intentos/rendimiento-preguntas/{cuestionarioId})
     @GetMapping("/rendimiento-preguntas/{cuestionarioId}")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<List<com.nativatec.cuestionarios.dto.RendimientoPreguntaDTO>> obtenerRendimientoPreguntasPorCuestionario(
             @PathVariable UUID cuestionarioId) {
         List<com.nativatec.cuestionarios.dto.RendimientoPreguntaDTO> rendimiento = intentoService.obtenerRendimientoPreguntasPorCuestionario(cuestionarioId);
@@ -109,6 +115,7 @@ public class IntentoCuestionarioController {
 
     // Calificar o actualizar nota de un intento (PUT: /api/intentos/{intentoId}/calificar)
     @PutMapping("/{intentoId}/calificar")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<IntentoCuestionario> calificarIntento(
             @PathVariable UUID intentoId,
             @RequestBody com.nativatec.cuestionarios.dto.CalificarIntentoDTO dto) {
@@ -118,6 +125,7 @@ public class IntentoCuestionarioController {
 
     // Listar todos los intentos de un cuestionario (GET: /api/intentos/cuestionarios/{cuestionarioId})
     @GetMapping("/cuestionarios/{cuestionarioId}")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<List<IntentoCuestionario>> obtenerIntentosPorCuestionario(@PathVariable UUID cuestionarioId) {
         List<IntentoCuestionario> intentos = intentoService.obtenerIntentosPorCuestionario(cuestionarioId);
         return ResponseEntity.ok(intentos);
@@ -125,6 +133,7 @@ public class IntentoCuestionarioController {
 
     // Obtener detalles del intento (GET: /api/intentos/{intentoId}/detalles)
     @GetMapping("/{intentoId}/detalles")
+    @PreAuthorize("hasAnyRole('PROFESOR', 'ADMIN')")
     public ResponseEntity<List<DetalleIntento>> obtenerDetallesIntento(@PathVariable UUID intentoId) {
         List<DetalleIntento> detalles = intentoService.obtenerDetallesPorIntento(intentoId);
         return ResponseEntity.ok(detalles);

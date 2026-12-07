@@ -3,6 +3,8 @@ package com.nativatec.cuestionarios.service;
 import com.nativatec.cuestionarios.dto.*;
 import com.nativatec.cuestionarios.entity.*;
 import com.nativatec.cuestionarios.repository.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +15,8 @@ import java.util.UUID;
 
 @Service
 public class IntentoCuestionarioService {
+
+    private static final Logger logger = LoggerFactory.getLogger(IntentoCuestionarioService.class);
 
     @Autowired
     private IntentoCuestionarioRepository intentoRepository;
@@ -300,7 +304,7 @@ public class IntentoCuestionarioService {
                     );
                 }
             } catch (Exception ex) {
-                System.err.println("Advertencia al generar notificación docente: " + ex.getMessage());
+                logger.warn("Advertencia al generar notificación docente: {}", ex.getMessage());
             }
 
             return new ResultadoEvaluacionDTO(
